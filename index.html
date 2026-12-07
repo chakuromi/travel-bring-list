@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>旅行の持ち物リスト管理</title>
+    <!-- Tailwind CSS の読み込み -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter & Noto Sans JP) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-pink-50/70 text-slate-700 min-h-screen flex flex-col antialiased selection:bg-pink-200 selection:text-rose-900">
+
+    <!-- ヘッダー＆進捗エリア -->
+    <header class="bg-gradient-to-r from-pink-200 via-rose-200 to-pink-100 text-rose-950 shadow-xs border-b border-pink-200/60">
+        <div class="max-w-2xl mx-auto px-4 py-6 sm:py-8">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <!-- スーツケースのSVGアイコン -->
+                    <div class="bg-white/75 p-2.5 rounded-xl backdrop-blur-sm shadow-2xs">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-pink-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-rose-950">旅行の持ち物リスト</h1>
+                        <p class="text-rose-800/80 text-xs sm:text-sm">忘れ物を防いで、快適な旅の準備をしよう</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 進捗カード -->
+            <div class="bg-white/65 backdrop-blur-md rounded-2xl p-4 border border-white/80 shadow-2xs">
+                <div class="flex justify-between items-end mb-2">
+                    <span class="text-sm font-semibold text-rose-900">準備の進捗</span>
+                    <div class="text-right">
+                        <span id="progress-count" class="text-lg sm:text-xl font-bold text-rose-950">0 / 0</span>
+                        <span class="text-xs text-rose-700 ml-1">完了</span>
+                        <span id="progress-percent" class="ml-2 inline-block bg-pink-400 text-white font-bold text-xs px-2.5 py-0.5 rounded-full">0%</span>
+                    </div>
+                </div>
+                <!-- プログレスバー -->
+                <div class="w-full bg-pink-200/70 rounded-full h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="bg-pink-400 h-2.5 rounded-full transition-all duration-300 ease-out" style="width: 0%"></div>
+                </div>
+                <!-- 100%達成時のお祝いメッセージ -->
+                <div id="complete-banner" class="hidden mt-3 pt-3 border-t border-pink-200/70 flex items-center justify-center gap-2 text-sm font-bold text-rose-700 animate-pulse">
+                    <span>🎉</span>
+                    <span>準備完了！素敵な旅を楽しんできてください！</span>
+                    <span>✈️</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- 持ち物追加フォーム -->
+        <section class="bg-white rounded-2xl shadow-xs border border-pink-100 p-4 sm:p-5">
+            <form id="add-item-form" class="flex flex-col sm:flex-row gap-3">
+                <div class="flex-1">
+                    <label for="item-input" class="sr-only">持ち物の名前</label>
+                    <input
+                        type="text"
+                        id="item-input"
+                        placeholder="例：パスポート、モバイルバッテリー..."
+                        class="w-full px-4 py-3 rounded-xl border border-pink-100 bg-pink-50/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-300 focus:border-transparent transition text-sm sm:text-base"
+                        autocomplete="off"
+                    >
+                </div>
+                <div class="flex gap-2 sm:gap-3">
+                    <label for="category-select" class="sr-only">カテゴリ</label>
+                    <select
+                        id="category-select"
+                        class="flex-1 sm:flex-none px-3 py-3 rounded-xl border border-pink-100 bg-pink-50/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-300 text-sm text-slate-700 cursor-pointer"
+                    >
+                        <!-- JavaScriptでカテゴリ選択肢を動的に生成します -->
+                    </select>
+                    <button
+                        type="submit"
+                        class="px-5 py-3 bg-pink-400 hover:bg-pink-500 active:bg-pink-500 text-white font-semibold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                        </svg>
+                        <span>追加</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- カテゴリフィルタ＆管理ボタン -->
+        <section aria-label="カテゴリで絞り込み" class="space-y-2.5">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500 tracking-wide">カテゴリ</span>
+                <button
+                    id="btn-manage-categories"
+                    type="button"
+                    class="inline-flex items-center gap-1.5 text-xs font-medium text-pink-700 hover:text-pink-800 bg-pink-100/70 hover:bg-pink-100 px-3 py-1.5 rounded-full transition cursor-pointer"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span>カテゴリを追加・編集</span>
+                </button>
+            </div>
+            <div id="filter-container" class="flex flex-wrap gap-2">
+                <!-- JavaScriptでフィルタボタンを動的に生成します -->
+            </div>
+        </section>
+
+        <!-- 持ち物リスト表示エリア -->
+        <section class="bg-white rounded-2xl shadow-sm border border-pink-100 overflow-hidden">
+            <ul id="item-list" class="divide-y divide-pink-50">
+                <!-- JavaScriptでリストアイテムを動的に生成します -->
+            </ul>
+            <!-- アイテムが空のときの表示 -->
+            <div id="empty-state" class="hidden py-12 px-4 text-center">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-pink-50 text-pink-300 mb-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                </div>
+                <p id="empty-message" class="text-slate-500 text-sm">このカテゴリにはまだ持ち物がありません。</p>
+            </div>
+        </section>
+
+        <!-- 便利ボタンエリア -->
+        <section class="flex flex-col sm:flex-row gap-3 pt-2">
+            <button
+                id="btn-reset-checks"
+                type="button"
+                class="flex-1 py-3 px-4 bg-white hover:bg-rose-50/70 text-slate-600 border border-pink-100 font-medium rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm cursor-pointer"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                チェックをすべて外す
+            </button>
+            <button
+                id="btn-restore-default"
+                type="button"
+                class="flex-1 py-3 px-4 bg-white hover:bg-pink-50 text-pink-600 border border-pink-200 font-medium rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm cursor-pointer"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+                </svg>
+                いつもの持ち物セットを復元
+            </button>
+        </section>
+
+    </main>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-sm font-medium px-5 py-3 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50 whitespace-nowrap">
+    </div>
+
+    <!-- 確認モーダル（リセット・復元共通） -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-pink-100">
+            <h2 id="modal-title" class="text-lg font-bold text-slate-800 mb-2">確認</h2>
+            <p id="modal-description" class="text-sm text-slate-600 mb-6"></p>
+            <div class="flex gap-3 justify-end">
+                <button id="modal-cancel" type="button" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-pink-50 transition cursor-pointer">
+                    キャンセル
+                </button>
+                <button id="modal-confirm" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-pink-400 hover:bg-pink-500 text-white transition cursor-pointer">
+                    実行する
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- カテゴリ管理モーダル -->
+    <div id="category-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden border border-pink-100">
+            <!-- モーダルヘッダー -->
+            <div class="flex items-center justify-between px-5 py-4 border-b border-pink-100">
+                <h2 class="text-base sm:text-lg font-bold text-slate-800">カテゴリの追加・編集</h2>
+                <button id="category-modal-close" type="button" class="p-1.5 text-slate-400 hover:text-pink-600 hover:bg-pink-50 rounded-lg transition cursor-pointer" aria-label="閉じる">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- モーダルボディ -->
+            <div class="p-5 overflow-y-auto space-y-5 flex-1">
+                <!-- 新規カテゴリ追加フォーム -->
+                <form id="add-category-form" class="bg-rose-50/50 rounded-xl p-4 border border-pink-100 space-y-3">
+                    <div class="text-xs font-semibold text-slate-600">新しいカテゴリを追加</div>
+                    <div class="flex gap-2">
+                        <select id="new-category-icon" class="px-2.5 py-2.5 rounded-xl border border-pink-100 bg-white text-base cursor-pointer focus:outline-none focus:ring-2 focus:ring-pink-400" aria-label="アイコン">
+                            <!-- JSで生成 -->
+                        </select>
+                        <input
+                            type="text"
+                            id="new-category-name"
+                            placeholder="例：お土産、推し活グッズ..."
+                            maxlength="20"
+                            class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-pink-100 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
+                            autocomplete="off"
+                        >
+                        <button
+                            type="submit"
+                            class="px-4 py-2.5 bg-pink-400 hover:bg-pink-500 text-white text-sm font-semibold rounded-xl transition whitespace-nowrap cursor-pointer"
+                        >
+                            追加
+                        </button>
+                    </div>
+                    <!-- カラー選択 -->
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs text-slate-500">色：</span>
+                        <div id="new-category-colors" class="flex items-center gap-1.5 flex-wrap">
+                            <!-- JSでカラーボタンを生成 -->
+                        </div>
+                    </div>
+                </form>
+
+                <!-- 既存カテゴリ一覧 -->
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-600">登録済みのカテゴリ（名前・アイコン・色を変更できます）</div>
+                    <ul id="category-manage-list" class="space-y-2">
+                        <!-- JSで生成 -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- モーダルフッター -->
+            <div class="px-5 py-3.5 border-t border-pink-100 bg-pink-50/40 flex justify-end">
+                <button id="category-modal-done" type="button" class="px-5 py-2 rounded-xl text-sm font-semibold bg-pink-400 hover:bg-pink-500 text-white transition cursor-pointer">
+                    完了
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript ロジック -->
+    <script>
+        // ==========================================
+        // 1. 定数と初期データの定義
+        // ==========================================
+        const STORAGE_KEY = 'my_travel_packing_list_v2';
+        const STORAGE_KEY_CATEGORIES = 'my_travel_packing_categories_v1';
+        const STORAGE_KEY_ADDED_BATCH_1 = 'my_travel_packing_added_batch_1';
+
+        // 選択可能なアイコン候補
+        const ICON_PRESETS = [
+            '🛂', '🔌', '💄', '💇‍♀️', '👗', '🧴',
+            '💊', '📷', '👟', '🎁', '🎒', '🧸',
+            '🏖️', '🏕️', '🍽️', '📄', '💍', '🐾'
+        ];
+
+        // 選択可能なバッジカラー候補
+        const COLOR_PALETTE = [
+            { id: 'amber',   badge: 'bg-amber-100 text-amber-800',     dot: 'bg-amber-400' },
+            { id: 'indigo',  badge: 'bg-indigo-100 text-indigo-800',   dot: 'bg-indigo-400' },
+            { id: 'pink',    badge: 'bg-pink-100 text-pink-800',       dot: 'bg-pink-400' },
+            { id: 'purple',  badge: 'bg-purple-100 text-purple-800',   dot: 'bg-purple-400' },
+            { id: 'sky',     badge: 'bg-sky-100 text-sky-800',         dot: 'bg-sky-400' },
+            { id: 'teal',    badge: 'bg-teal-100 text-teal-800',       dot: 'bg-teal-400' },
+            { id: 'emerald', badge: 'bg-emerald-100 text-emerald-800', dot: 'bg-emerald-400' },
+            { id: 'rose',    badge: 'bg-rose-100 text-rose-800',       dot: 'bg-rose-400' },
+            { id: 'orange',  badge: 'bg-orange-100 text-orange-800',   dot: 'bg-orange-400' },
+            { id: 'slate',   badge: 'bg-slate-100 text-slate-700',     dot: 'bg-slate-400' }
+        ];
+
+        // 初期カテゴリ定義
+        const DEFAULT_CATEGORIES = [
+            { id: 'cat-1', name: '貴重品', icon: '🛂', colorId: 'amber' },
+            { id: 'cat-2', name: 'ガジェット', icon: '🔌', colorId: 'indigo' },
+            { id: 'cat-3', name: 'メイク・スキンケア', icon: '💄', colorId: 'pink' },
+            { id: 'cat-4', name: 'ヘアケア', icon: '💇‍♀️', colorId: 'purple' },
+            { id: 'cat-5', name: '衣類・ファッション', icon: '👗', colorId: 'sky' },
+            { id: 'cat-6', name: '日用品・その他', icon: '🧴', colorId: 'teal' }
+        ];
+
+        // ユーザーの「いつもの持ち物」初期データ（全32点）
+        const INITIAL_ITEMS = [
+            // 貴重品
+            { name: 'パスポート', category: '貴重品' },
+            { name: '財布', category: '貴重品' },
+            { name: '鍵', category: '貴重品' },
+            // ガジェット
+            { name: '充電器', category: 'ガジェット' },
+            { name: 'モバイル充電器', category: 'ガジェット' },
+            { name: '変換プラグ', category: 'ガジェット' },
+            { name: 'イヤホン', category: 'ガジェット' },
+            // メイク・スキンケア
+            { name: '日焼け止め', category: 'メイク・スキンケア' },
+            { name: 'メイク落としシート', category: 'メイク・スキンケア' },
+            { name: '鏡', category: 'メイク・スキンケア' },
+            { name: 'からこん', category: 'メイク・スキンケア' },
+            { name: 'メイク用品', category: 'メイク・スキンケア' },
+            // ヘアケア
+            { name: 'シャントリ', category: 'ヘアケア' },
+            { name: 'ヘアアイロン', category: 'ヘアケア' },
+            { name: 'ヘアミルク', category: 'ヘアケア' },
+            { name: 'ケープ', category: 'ヘアケア' },
+            { name: 'ヘアブラシ', category: 'ヘアケア' },
+            { name: '前髪カーラー', category: 'ヘアケア' },
+            { name: 'ヘアゴム', category: 'ヘアケア' },
+            { name: 'ヘアピン', category: 'ヘアケア' },
+            // 衣類・ファッション
+            { name: 'サングラス', category: '衣類・ファッション' },
+            { name: '帽子', category: '衣類・ファッション' },
+            { name: '眼鏡', category: '衣類・ファッション' },
+            { name: '下着', category: '衣類・ファッション' },
+            { name: 'パジャマ', category: '衣類・ファッション' },
+            { name: '着圧タイツ', category: '衣類・ファッション' },
+            // 日用品・その他
+            { name: 'ウエットティッシュ', category: '日用品・その他' },
+            { name: 'ティッシュ', category: '日用品・その他' },
+            { name: '折り畳み傘', category: '日用品・その他' },
+            { name: 'タオル', category: '日用品・その他' },
+            { name: '薬', category: '日用品・その他' },
+            { name: 'ごみ袋', category: '日用品・その他' }
+        ];
+
+        // 既存データへ自動追記する追加アイテム
+        const ADDED_BATCH_1_ITEMS = [
+            { name: '財布', category: '貴重品' },
+            { name: '鍵', category: '貴重品' },
+            { name: 'イヤホン', category: 'ガジェット' },
+            { name: '変換プラグ', category: 'ガジェット' },
+            { name: '眼鏡', category: '衣類・ファッション' },
+            { name: 'ごみ袋', category: '日用品・その他' }
+        ];
+
+        // ==========================================
+        // 2. アプリの状態管理
+        // ==========================================
+        let categories = [];
+        let items = [];
+        let currentFilter = 'すべて';
+        let editingItemId = null;
+        let editingCategoryId = null;
+        let selectedNewColorId = 'pink';
+        let pendingModalAction = null;
+        let toastTimer = null;
+
+        // ==========================================
+        // 3. DOM要素の取得
+        // ==========================================
+        const addItemForm = document.getElementById('add-item-form');
+        const itemInput = document.getElementById('item-input');
+        const categorySelect = document.getElementById('category-select');
+        const filterContainer = document.getElementById('filter-container');
+        const itemList = document.getElementById('item-list');
+        const emptyState = document.getElementById('empty-state');
+        const emptyMessage = document.getElementById('empty-message');
+        const progressCount = document.getElementById('progress-count');
+        const progressPercent = document.getElementById('progress-percent');
+        const progressBar = document.getElementById('progress-bar');
+        const completeBanner = document.getElementById('complete-banner');
+
+        const btnResetChecks = document.getElementById('btn-reset-checks');
+        const btnRestoreDefault = document.getElementById('btn-restore-default');
+        const toast = document.getElementById('toast');
+
+        // 確認モーダル要素
+        const confirmModal = document.getElementById('confirm-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalDescription = document.getElementById('modal-description');
+        const modalCancel = document.getElementById('modal-cancel');
+        const modalConfirm = document.getElementById('modal-confirm');
+
+        // カテゴリ管理モーダル要素
+        const btnManageCategories = document.getElementById('btn-manage-categories');
+        const categoryModal = document.getElementById('category-modal');
+        const categoryModalClose = document.getElementById('category-modal-close');
+        const categoryModalDone = document.getElementById('category-modal-done');
+        const addCategoryForm = document.getElementById('add-category-form');
+        const newCategoryIcon = document.getElementById('new-category-icon');
+        const newCategoryName = document.getElementById('new-category-name');
+        const newCategoryColors = document.getElementById('new-category-colors');
+        const categoryManageList = document.getElementById('category-manage-list');
+
+        // ==========================================
+        // 4. データの読み込み・保存・ヘルパー関数
+        // ==========================================
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function generateId(prefix = 'id') {
+            return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        }
+
+        function getColorObj(colorId) {
+            return COLOR_PALETTE.find(c => c.id === colorId) || COLOR_PALETTE[2];
+        }
+
+        function getCategoryInfo(categoryName) {
+            const found = categories.find(c => c.name === categoryName);
+            if (found) return found;
+            return { id: 'fallback', name: categoryName, icon: '📦', colorId: 'slate' };
+        }
+
+        function loadCategories() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY_CATEGORIES);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        categories = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error('カテゴリの読み込みに失敗しました:', e);
+            }
+            categories = DEFAULT_CATEGORIES.map(c => ({ ...c }));
+            saveCategories();
+        }
+
+        function saveCategories() {
+            try {
+                localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(categories));
+            } catch (e) {
+                console.error('カテゴリの保存に失敗しました:', e);
+            }
+        }
+
+        function buildDefaultItems() {
+            return INITIAL_ITEMS.map((item, idx) => ({
+                id: `init-${idx}-${Date.now()}`,
+                name: item.name,
+                category: item.category,
+                checked: false
+            }));
+        }
+
+        function loadItems() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) {
+                        items = parsed;
+                        // 追加リクエスト分の持ち物がまだ追記されていなければ自動追加（重複防止）
+                        if (!localStorage.getItem(STORAGE_KEY_ADDED_BATCH_1)) {
+                            const existingNames = new Set(items.map(i => i.name.trim()));
+                            let addedCount = 0;
+                            ADDED_BATCH_1_ITEMS.forEach((newItem, idx) => {
+                                if (!existingNames.has(newItem.name)) {
+                                    items.push({
+                                        id: `batch1-${idx}-${Date.now()}`,
+                                        name: newItem.name,
+                                        category: newItem.category,
+                                        checked: false
+                                    });
+                                    existingNames.add(newItem.name);
+                                    addedCount++;
+                                }
+                            });
+                            localStorage.setItem(STORAGE_KEY_ADDED_BATCH_1, 'true');
+                            if (addedCount > 0) {
+                                saveItems();
+                            }
+                        }
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error('持ち物リストの読み込みに失敗しました:', e);
+            }
+            items = buildDefaultItems();
+            localStorage.setItem(STORAGE_KEY_ADDED_BATCH_1, 'true');
+            saveItems();
+        }
+
+        function saveItems() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            } catch (e) {
+                console.error('持ち物リストの保存に失敗しました:', e);
+            }
+        }
+
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        // ==========================================
+        // 5. 画面描画関数
+        // ==========================================
+        function render() {
+            renderProgress();
+            renderCategorySelect();
+            renderFilters();
+            renderItems();
+        }
+
+        // 進捗バーと達成率の更新
+        function renderProgress() {
+            const total = items.length;
+            const checkedCount = items.filter(item => item.checked).length;
+            const percent = total === 0 ? 0 : Math.round((checkedCount / total) * 100);
+
+            progressCount.textContent = `${checkedCount} / ${total}`;
+            progressPercent.textContent = `${percent}%`;
+            progressBar.style.width = `${percent}%`;
+
+            if (total > 0 && checkedCount === total) {
+                completeBanner.classList.remove('hidden');
+            } else {
+                completeBanner.classList.add('hidden');
+            }
+        }
+
+        // 新規追加フォーム内のカテゴリ選択肢を描画
+        function renderCategorySelect() {
+            const prevValue = categorySelect.value;
+            categorySelect.innerHTML = categories.map(cat =>
+                `<option value="${escapeHtml(cat.name)}">${escapeHtml(cat.icon)} ${escapeHtml(cat.name)}</option>`
+            ).join('');
+
+            if (categories.some(c => c.name === prevValue)) {
+                categorySelect.value = prevValue;
+            }
+        }
+
+        // カテゴリフィルタボタンの描画
+        function renderFilters() {
+            filterContainer.innerHTML = '';
+            const filterNames = ['すべて', ...categories.map(c => c.name)];
+
+            if (!filterNames.includes(currentFilter)) {
+                currentFilter = 'すべて';
+            }
+
+            filterNames.forEach(category => {
+                const isActive = currentFilter === category;
+                const targetItems = category === 'すべて'
+                    ? items
+                    : items.filter(item => item.category === category);
+                const remainingCount = targetItems.filter(item => !item.checked).length;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium transition cursor-pointer ${
+                    isActive
+                        ? 'bg-pink-400 text-white shadow-xs'
+                        : 'bg-white text-slate-600 border border-pink-100 hover:bg-pink-50/80'
+                }`;
+
+                const iconPrefix = category === 'すべて' ? '📋 ' : `${escapeHtml(getCategoryInfo(category).icon)} `;
+
+                let badgeHtml = '';
+                if (targetItems.length > 0) {
+                    if (remainingCount === 0) {
+                        badgeHtml = `<span class="text-[11px] px-1.5 py-0.2 rounded-full font-semibold ${
+                            isActive ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-700'
+                        }">完了</span>`;
+                    } else {
+                        badgeHtml = `<span class="text-[11px] px-1.5 py-0.2 rounded-full font-semibold ${
+                            isActive ? 'bg-white/25 text-white' : 'bg-pink-100 text-pink-600'
+                        }">残${remainingCount}</span>`;
+                    }
+                }
+
+                btn.innerHTML = `<span>${iconPrefix}${escapeHtml(category)}</span>${badgeHtml}`;
+                btn.addEventListener('click', () => {
+                    currentFilter = category;
+                    editingItemId = null;
+                    renderFilters();
+                    renderItems();
+                });
+
+                filterContainer.appendChild(btn);
+            });
+        }
+
+        // 持ち物リストの描画
+        function renderItems() {
+            const filteredItems = currentFilter === 'すべて'
+                ? items
+                : items.filter(item => item.category === currentFilter);
+
+            itemList.innerHTML = '';
+
+            if (filteredItems.length === 0) {
+                emptyState.classList.remove('hidden');
+                emptyMessage.textContent = currentFilter === 'すべて'
+                    ? '持ち物が登録されていません。上のフォームから追加しましょう！'
+                    : `「${currentFilter}」にはまだ持ち物がありません。`;
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            filteredItems.forEach(item => {
+                const li = document.createElement('li');
+                const catInfo = getCategoryInfo(item.category);
+                const badgeColor = getColorObj(catInfo.colorId).badge;
+
+                const categoryOptionsHtml = categories.map(cat =>
+                    `<option value="${escapeHtml(cat.name)}" ${cat.name === item.category ? 'selected' : ''}>${escapeHtml(cat.icon)} ${escapeHtml(cat.name)}</option>`
+                ).join('');
+
+                if (editingItemId === item.id) {
+                    // 編集モード（名前・カテゴリをまとめて修正）
+                    li.className = 'p-4 bg-pink-50/60 border-l-4 border-pink-300';
+                    li.innerHTML = `
+                        <form class="edit-item-form flex flex-col sm:flex-row gap-2.5">
+                            <input
+                                type="text"
+                                class="edit-item-name flex-1 min-w-0 px-3 py-2 rounded-xl border border-pink-200 bg-white text-sm sm:text-base text-slate-800 focus:outline-none focus:ring-2 focus:ring-pink-300"
+                                value="${escapeHtml(item.name)}"
+                                placeholder="持ち物の名前"
+                                autocomplete="off"
+                            >
+                            <div class="flex gap-2">
+                                <select
+                                    class="edit-item-category flex-1 sm:flex-none px-3 py-2 rounded-xl border border-pink-100 bg-white text-xs sm:text-sm text-slate-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-pink-300"
+                                    aria-label="カテゴリ"
+                                >
+                                    ${categoryOptionsHtml}
+                                </select>
+                                <button
+                                    type="button"
+                                    class="btn-cancel-item-edit px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 transition cursor-pointer whitespace-nowrap"
+                                >
+                                    キャンセル
+                                </button>
+                                <button
+                                    type="submit"
+                                    class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-pink-400 hover:bg-pink-500 text-white transition cursor-pointer whitespace-nowrap"
+                                >
+                                    保存
+                                </button>
+                            </div>
+                        </form>
+                    `;
+
+                    const editForm = li.querySelector('.edit-item-form');
+                    const nameInput = li.querySelector('.edit-item-name');
+                    const catSelect = li.querySelector('.edit-item-category');
+                    const cancelBtn = li.querySelector('.btn-cancel-item-edit');
+
+                    editForm.addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        saveItemEdit(item.id, nameInput.value, catSelect.value);
+                    });
+
+                    cancelBtn.addEventListener('click', () => {
+                        editingItemId = null;
+                        renderItems();
+                    });
+
+                    nameInput.addEventListener('keydown', (e) => {
+                        if (e.key === 'Escape') {
+                            editingItemId = null;
+                            renderItems();
+                        }
+                    });
+
+                    setTimeout(() => {
+                        nameInput.focus();
+                        nameInput.select();
+                    }, 0);
+                } else {
+                    // 通常表示モード
+                    li.className = `flex items-center justify-between gap-2 sm:gap-3 p-4 transition hover:bg-pink-50/50 ${item.checked ? 'bg-pink-50/30' : ''}`;
+                    li.innerHTML = `
+                        <div class="flex items-center gap-3.5 flex-1 min-w-0">
+                            <input
+                                type="checkbox"
+                                class="item-checkbox w-5 h-5 rounded-md border-pink-300 text-pink-400 focus:ring-pink-300 cursor-pointer shrink-0 accent-pink-400"
+                                ${item.checked ? 'checked' : ''}
+                                aria-label="${escapeHtml(item.name)}をチェック"
+                            >
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 min-w-0 flex-1">
+                                <span class="item-name text-sm sm:text-base font-medium truncate transition cursor-pointer select-none ${item.checked ? 'line-through text-slate-400' : 'text-slate-700'}">
+                                    ${escapeHtml(item.name)}
+                                </span>
+                                <select
+                                    class="item-category-select w-fit max-w-full text-[11px] font-medium px-2 py-0.5 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-pink-300 ${badgeColor} ${item.checked ? 'opacity-50' : ''}"
+                                    aria-label="カテゴリを変更"
+                                    title="クリックしてカテゴリを変更"
+                                >
+                                    ${categoryOptionsHtml}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button
+                                type="button"
+                                class="item-edit-btn p-2 text-slate-400 hover:text-pink-600 hover:bg-pink-50 rounded-lg transition cursor-pointer"
+                                aria-label="編集"
+                                title="名前・カテゴリを編集"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                            </button>
+                            <button
+                                type="button"
+                                class="item-delete-btn p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                                aria-label="削除"
+                                title="削除"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </div>
+                    `;
+
+                    const checkbox = li.querySelector('.item-checkbox');
+                    const nameSpan = li.querySelector('.item-name');
+                    const inlineCatSelect = li.querySelector('.item-category-select');
+                    const editBtn = li.querySelector('.item-edit-btn');
+                    const deleteBtn = li.querySelector('.item-delete-btn');
+
+                    checkbox.addEventListener('change', () => toggleItem(item.id));
+                    nameSpan.addEventListener('click', () => toggleItem(item.id));
+                    inlineCatSelect.addEventListener('change', (e) => {
+                        changeItemCategory(item.id, e.target.value);
+                    });
+                    editBtn.addEventListener('click', () => {
+                        editingItemId = item.id;
+                        renderItems();
+                    });
+                    deleteBtn.addEventListener('click', () => deleteItem(item.id));
+                }
+
+                itemList.appendChild(li);
+            });
+        }
+
+        // ==========================================
+        // 6. 持ち物アイテムの操作ロジック
+        // ==========================================
+        function addItem(name, category) {
+            const trimmed = name.trim();
+            if (!trimmed) {
+                showToast('持ち物の名前を入力してください');
+                return;
+            }
+            items.unshift({
+                id: generateId('item'),
+                name: trimmed,
+                category: category,
+                checked: false
+            });
+            saveItems();
+            render();
+            showToast(`「${trimmed}」を追加しました`);
+        }
+
+        function toggleItem(id) {
+            const target = items.find(item => item.id === id);
+            if (!target) return;
+            target.checked = !target.checked;
+            saveItems();
+            renderProgress();
+            renderFilters();
+            renderItems();
+        }
+
+        function changeItemCategory(id, newCategory) {
+            const target = items.find(item => item.id === id);
+            if (!target || target.category === newCategory) return;
+            target.category = newCategory;
+            saveItems();
+            renderFilters();
+            renderItems();
+            showToast(`「${target.name}」を「${newCategory}」に移動しました`);
+        }
+
+        function saveItemEdit(id, newName, newCategory) {
+            const trimmed = newName.trim();
+            if (!trimmed) {
+                showToast('持ち物の名前を入力してください');
+                return;
+            }
+            const target = items.find(item => item.id === id);
+            if (!target) return;
+
+            target.name = trimmed;
+            target.category = newCategory;
+            editingItemId = null;
+            saveItems();
+            render();
+            showToast('持ち物を更新しました');
+        }
+
+        function deleteItem(id) {
+            const target = items.find(item => item.id === id);
+            if (!target) return;
+            items = items.filter(item => item.id !== id);
+            if (editingItemId === id) editingItemId = null;
+            saveItems();
+            render();
+            showToast(`「${target.name}」を削除しました`);
+        }
+
+        function resetAllChecks() {
+            items.forEach(item => {
+                item.checked = false;
+            });
+            saveItems();
+            render();
+            showToast('すべてのチェックを外しました');
+        }
+
+        function restoreDefaultItems() {
+            // 初期カテゴリが消えている場合は補完
+            DEFAULT_CATEGORIES.forEach(defCat => {
+                if (!categories.some(c => c.name === defCat.name)) {
+                    categories.push({ ...defCat, id: generateId('cat') });
+                }
+            });
+            saveCategories();
+            items = buildDefaultItems();
+            currentFilter = 'すべて';
+            editingItemId = null;
+            saveItems();
+            render();
+            showToast(`いつもの持ち物セット（${items.length}点）を復元しました`);
+        }
+
+        // ==========================================
+        // 7. 確認モーダル制御
+        // ==========================================
+        function openConfirmModal(title, description, onConfirm) {
+            modalTitle.textContent = title;
+            modalDescription.textContent = description;
+            pendingModalAction = onConfirm;
+            confirmModal.classList.remove('hidden');
+            confirmModal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            confirmModal.classList.add('hidden');
+            confirmModal.classList.remove('flex');
+            pendingModalAction = null;
+        }
+
+        // ==========================================
+        // 8. カテゴリ管理モーダル制御
+        // ==========================================
+        function renderColorButtons(container, activeColorId, onSelect) {
+            container.innerHTML = '';
+            COLOR_PALETTE.forEach(color => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isSelected = color.id === activeColorId;
+                btn.className = `w-6 h-6 rounded-full ${color.dot} transition cursor-pointer ${
+                    isSelected ? 'ring-2 ring-offset-2 ring-pink-400 scale-110' : 'opacity-75 hover:opacity-100'
+                }`;
+                btn.setAttribute('aria-label', color.id);
+                btn.addEventListener('click', () => onSelect(color.id));
+                container.appendChild(btn);
+            });
+        }
+
+        function initNewCategoryForm() {
+            newCategoryIcon.innerHTML = ICON_PRESETS.map(ic =>
+                `<option value="${ic}">${ic}</option>`
+            ).join('');
+            renderColorButtons(newCategoryColors, selectedNewColorId, (colorId) => {
+                selectedNewColorId = colorId;
+                initNewCategoryForm();
+            });
+        }
+
+        function renderCategoryManageList() {
+            categoryManageList.innerHTML = '';
+
+            categories.forEach(cat => {
+                const li = document.createElement('li');
+                const colorObj = getColorObj(cat.colorId);
+                const itemCount = items.filter(i => i.category === cat.name).length;
+
+                if (editingCategoryId === cat.id) {
+                    // 編集モード
+                    li.className = 'p-3 rounded-xl border-2 border-pink-300 bg-pink-50/40 space-y-2.5';
+                    const iconOptions = ICON_PRESETS.map(ic =>
+                        `<option value="${ic}" ${ic === cat.icon ? 'selected' : ''}>${ic}</option>`
+                    ).join('');
+
+                    li.innerHTML = `
+                        <div class="flex gap-2">
+                            <select class="edit-cat-icon px-2 py-1.5 rounded-lg border border-pink-100 bg-white text-base cursor-pointer">
+                                ${iconOptions}
+                            </select>
+                            <input type="text" class="edit-cat-name flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-pink-100 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-pink-300" value="${escapeHtml(cat.name)}" maxlength="20">
+                        </div>
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div class="edit-cat-colors flex items-center gap-1.5 flex-wrap"></div>
+                            <div class="flex gap-1.5">
+                                <button type="button" class="btn-cancel-edit px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-200/70 rounded-lg transition cursor-pointer">キャンセル</button>
+                                <button type="button" class="btn-save-edit px-3 py-1.5 text-xs font-semibold bg-pink-400 hover:bg-pink-500 text-white rounded-lg transition cursor-pointer">保存</button>
+                            </div>
+                        </div>
+                    `;
+
+                    let tempColorId = cat.colorId;
+                    const colorsContainer = li.querySelector('.edit-cat-colors');
+                    const renderEditColors = () => {
+                        renderColorButtons(colorsContainer, tempColorId, (cId) => {
+                            tempColorId = cId;
+                            renderEditColors();
+                        });
+                    };
+                    renderEditColors();
+
+                    const iconSelect = li.querySelector('.edit-cat-icon');
+                    const nameInput = li.querySelector('.edit-cat-name');
+                    const cancelBtn = li.querySelector('.btn-cancel-edit');
+                    const saveBtn = li.querySelector('.btn-save-edit');
+
+                    cancelBtn.addEventListener('click', () => {
+                        editingCategoryId = null;
+                        renderCategoryManageList();
+                    });
+
+                    saveBtn.addEventListener('click', () => {
+                        updateCategory(cat.id, nameInput.value, iconSelect.value, tempColorId);
+                    });
+                } else {
+                    // 通常表示モード
+                    li.className = 'flex items-center justify-between gap-2 p-3 rounded-xl border border-pink-100 bg-white';
+                    li.innerHTML = `
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full ${colorObj.badge} truncate">
+                                <span>${escapeHtml(cat.icon)}</span>
+                                <span>${escapeHtml(cat.name)}</span>
+                            </span>
+                            <span class="text-xs text-slate-400 shrink-0">${itemCount}件</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" class="btn-edit-cat px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-pink-600 hover:bg-pink-50 rounded-lg transition cursor-pointer">
+                                変更
+                            </button>
+                            <button type="button" class="btn-delete-cat px-2.5 py-1.5 text-xs font-medium text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer">
+                                削除
+                            </button>
+                        </div>
+                    `;
+
+                    li.querySelector('.btn-edit-cat').addEventListener('click', () => {
+                        editingCategoryId = cat.id;
+                        renderCategoryManageList();
+                    });
+
+                    li.querySelector('.btn-delete-cat').addEventListener('click', () => {
+                        deleteCategory(cat.id);
+                    });
+                }
+
+                categoryManageList.appendChild(li);
+            });
+        }
+
+        function addCategory(name, icon, colorId) {
+            const trimmed = name.trim();
+            if (!trimmed) {
+                showToast('カテゴリ名を入力してください');
+                return;
+            }
+            if (trimmed === 'すべて' || categories.some(c => c.name === trimmed)) {
+                showToast('同じ名前のカテゴリがすでに存在します');
+                return;
+            }
+
+            categories.push({
+                id: generateId('cat'),
+                name: trimmed,
+                icon: icon,
+                colorId: colorId
+            });
+            saveCategories();
+            renderCategoryManageList();
+            render();
+            showToast(`カテゴリ「${trimmed}」を追加しました`);
+        }
+
+        function updateCategory(id, newName, newIcon, newColorId) {
+            const trimmed = newName.trim();
+            if (!trimmed) {
+                showToast('カテゴリ名を入力してください');
+                return;
+            }
+            if (trimmed === 'すべて' || categories.some(c => c.id !== id && c.name === trimmed)) {
+                showToast('同じ名前のカテゴリがすでに存在します');
+                return;
+            }
+
+            const target = categories.find(c => c.id === id);
+            if (!target) return;
+
+            const oldName = target.name;
+            target.name = trimmed;
+            target.icon = newIcon;
+            target.colorId = newColorId;
+
+            // 該当カテゴリの持ち物も新しいカテゴリ名に同期
+            if (oldName !== trimmed) {
+                items.forEach(item => {
+                    if (item.category === oldName) {
+                        item.category = trimmed;
+                    }
+                });
+                if (currentFilter === oldName) {
+                    currentFilter = trimmed;
+                }
+                saveItems();
+            }
+
+            editingCategoryId = null;
+            saveCategories();
+            renderCategoryManageList();
+            render();
+            showToast(`カテゴリ「${trimmed}」を更新しました`);
+        }
+
+        function deleteCategory(id) {
+            if (categories.length <= 1) {
+                showToast('カテゴリは最低1つ必要です');
+                return;
+            }
+            const target = categories.find(c => c.id === id);
+            if (!target) return;
+
+            const remaining = categories.filter(c => c.id !== id);
+            const fallbackName = remaining[0].name;
+
+            // 削除されたカテゴリに属していた持ち物は先頭のカテゴリへ移動
+            let movedCount = 0;
+            items.forEach(item => {
+                if (item.category === target.name) {
+                    item.category = fallbackName;
+                    movedCount++;
+                }
+            });
+
+            if (currentFilter === target.name) {
+                currentFilter = 'すべて';
+            }
+
+            categories = remaining;
+            saveCategories();
+            if (movedCount > 0) saveItems();
+
+            renderCategoryManageList();
+            render();
+            showToast(
+                movedCount > 0
+                    ? `「${target.name}」を削除し、持ち物を「${fallbackName}」へ移動しました`
+                    : `カテゴリ「${target.name}」を削除しました`
+            );
+        }
+
+        function openCategoryModal() {
+            editingCategoryId = null;
+            initNewCategoryForm();
+            renderCategoryManageList();
+            categoryModal.classList.remove('hidden');
+            categoryModal.classList.add('flex');
+        }
+
+        function closeCategoryModal() {
+            editingCategoryId = null;
+            categoryModal.classList.add('hidden');
+            categoryModal.classList.remove('flex');
+        }
+
+        // ==========================================
+        // 9. イベントリスナーの登録
+        // ==========================================
+        addItemForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            addItem(itemInput.value, categorySelect.value);
+            itemInput.value = '';
+            itemInput.focus();
+        });
+
+        btnResetChecks.addEventListener('click', () => {
+            openConfirmModal(
+                'チェックをすべて外す',
+                'すべての持ち物のチェック状態を未完了に戻しますか？',
+                resetAllChecks
+            );
+        });
+
+        btnRestoreDefault.addEventListener('click', () => {
+            openConfirmModal(
+                'いつもの持ち物セットを復元',
+                '現在のリストをリセットし、最初の「いつもの持ち物セット」に戻しますか？',
+                restoreDefaultItems
+            );
+        });
+
+        modalCancel.addEventListener('click', closeConfirmModal);
+        modalConfirm.addEventListener('click', () => {
+            if (pendingModalAction) pendingModalAction();
+            closeConfirmModal();
+        });
+        confirmModal.addEventListener('click', (e) => {
+            if (e.target === confirmModal) closeConfirmModal();
+        });
+
+        btnManageCategories.addEventListener('click', openCategoryModal);
+        categoryModalClose.addEventListener('click', closeCategoryModal);
+        categoryModalDone.addEventListener('click', closeCategoryModal);
+        categoryModal.addEventListener('click', (e) => {
+            if (e.target === categoryModal) closeCategoryModal();
+        });
+
+        addCategoryForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            addCategory(newCategoryName.value, newCategoryIcon.value, selectedNewColorId);
+            newCategoryName.value = '';
+        });
+
+        // ==========================================
+        // 10. 初期化実行
+        // ==========================================
+        loadCategories();
+        loadItems();
+        render();
+    </script>
+</body>
+</html>
